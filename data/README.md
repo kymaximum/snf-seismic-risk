@@ -1,10 +1,6 @@
 # Data
 
-Every input is public. The raw files are not committed (one is 112 MB); put them in `data/raw/`
-under the names below. The small derived tables in `data/derived/` are committed, so steps 3, 4
-and 6 run without any download (`scripts/run_all.py` skips the others until their files are here).
-
-| File in `data/raw/` | What it is | Where to get it |
+| `data/raw/` | Name | Download Link |
 |---|---|---|
 | `4pq5-n9py_2026-10-01_NH_ProviderInfo_Oct2026.csv` | CMS Nursing Home Provider Information, October 2026 release (9,218,563 bytes; SHA-256 begins `ab70309ae6f0ee86`) | CMS Provider Data Catalog, archived data, nursing homes, archive `nursing-homes_2026-10-28.zip`: <https://data.cms.gov/provider-data/archived-data/nursing-homes> |
 | `GeocodeResults.csv` | Census batch geocoder output for the 1,165 California addresses (benchmark Public_AR_Current, run 11 December 2026) | Upload `data/derived/geocoder_input.csv` at <https://geocoding.geo.census.gov/geocoder/locations/addressbatch?form> |
@@ -18,8 +14,7 @@ and 6 run without any download (`scripts/run_all.py` skips the others until thei
 Fragility parameters are typed into `snfrisk/config.py` from the Hazus 6.1 Earthquake Model Technical
 Manual, Tables 5-37, 5-38 and 5-40 (FEMA, July 2024).
 
-## Derived files (committed)
-
+## derived files (committed)
 - `facilities.csv`: the inventory, one row per CMS record, with the coordinate used and its source.
 - `geocoder_input.csv`: the address file sent to the Census geocoder.
 - `hazard_curves_at_facilities.csv`: the hazard curve at each facility (20 PGA levels).
