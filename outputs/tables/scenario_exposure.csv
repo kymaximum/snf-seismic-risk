@@ -1,0 +1,4 @@
+scenario,threshold,facilities,beds
+HayWired M7.05,MMI >= VII,210,20175
+HayWired M7.05,MMI >= VIII,150,13673
+HayWired M7.05,MMI >= IX,55,4804

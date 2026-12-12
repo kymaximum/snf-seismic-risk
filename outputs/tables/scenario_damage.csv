@@ -1,0 +1,4 @@
+scenario,archetype,expected_facilities,expected_beds,median_shaking_only
+HayWired M7.05,W2-HC,21.47,1825.89,14.13
+HayWired M7.05,W2-MC,54.99,4886.62,46.14
+HayWired M7.05,C2L-PC,152.64,14399.06,151.76

@@ -1,0 +1,6 @@
+# Raw inputs are public but large; see data/README.md for how to obtain them.
+data/raw/
+__pycache__/
+*.pyc
+.DS_Store
+.ipynb_checkpoints/

@@ -1,0 +1,3 @@
+comparison,top_k,overlap,spearman
+hazard vs damage rate,116,82,0.941
+hazard vs beds x damage rate,116,39,0.779

@@ -1,0 +1,26 @@
+{
+  "n_facilities": 1165,
+  "beds": 114991,
+  "pga_2in50_median_g": 0.79799,
+  "pga_2in50_max_g": 1.3988,
+  "pga_10in50_median_g": 0.42665,
+  "within_facility_span_median": 21.03461970838332,
+  "between_facility_p90_over_p10": 16.84827480490992,
+  "median_rate_by_levels": {
+    "20": 0.002059184441905761,
+    "60": 0.001992682124402997,
+    "120": 0.0019890663017852147,
+    "400": 0.001987969791523826,
+    "1000": 0.001987856680761571
+  },
+  "median_rate_native20_left_edge": 0.0013574483788893383,
+  "worked_example": {
+    "ccn": "555085",
+    "name": "CLAREMONT MANOR CARE CENTER",
+    "city": "CLAREMONT",
+    "pga_2in50_g": 0.79887,
+    "rate_per_yr": 0.0023411890582534355,
+    "return_period_yr": 427.13338184914295,
+    "prob_50yr": 0.11046769369523746
+  }
+}
