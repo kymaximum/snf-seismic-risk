@@ -20,8 +20,6 @@ A second, separate track takes one specific earthquake, the USGS HayWired magnit
 on the Hayward Fault, and counts how many Bay Area facilities and beds it would shake and damage.
 
 ## My findings
-| | |
-|---|---|
 | Median shaking with a 2% chance of exceedance in 50 years | 0.80 g |
 | Median return period of Extensive-or-worse damage, wood frame, moderate code | 503 years (9.5% in 50 years) |
 | Same, under the best and worst building assumption | 1,814 years to 86 years |
