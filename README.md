@@ -60,7 +60,6 @@ and `run_all.py` skips them with a message until those files are in `data/raw/`.
 [`data/README.md`](data/README.md) lists each file and where to download it. :-D
 
 | Step | Script | Download | Product |
-|---|---|---|---|
 | 1 | `01_build_inventory.py` | CMS provider file, Census geocoder output | facility list with coordinates |
 | 2 | `02_hazard_at_facilities.py` | USGS hazard curves (112 MB) | hazard curve at each facility |
 | 3 | `03_damage_rates.py` | no | damage rate for nine building types |
