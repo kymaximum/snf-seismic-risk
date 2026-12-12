@@ -20,13 +20,15 @@ A second, separate track takes one specific earthquake, the USGS HayWired magnit
 on the Hayward Fault, and counts how many Bay Area facilities and beds it would shake and damage.
 
 ## My findings
-| Median shaking with a 2% chance of exceedance in 50 years | 0.80 g |
-| Median return period of Extensive-or-worse damage, wood frame, moderate code | 503 years (9.5% in 50 years) |
-| Same, under the best and worst building assumption | 1,814 years to 86 years |
-| Top 116 by hazard that stay in the top 116 by damage rate | 82 |
-| Top 116 by hazard that stay in the top 116 once beds are counted | 39 |
-| HayWired: facilities and beds at intensity VIII or above | 150 and 13,673 |
-| HayWired: facilities expected at Extensive or worse, wood frame, moderate code | 55 |
+| Measure | Result |
+|---|---:|
+| Median shaking level with a 2% chance of exceedance in 50 years | **0.80 g** |
+| Median return period for Extensive-or-worse damage under the moderate-code wood-frame assumption | **503 years** (9.5% chance in 50 years) |
+| Median return period for the same damage under the best and worst building assumptions | **1,814 years** (best), **86 years** (worst) |
+| Facilities in the hazard top 116 that also rank in the top 116 by damage rate | **82 of 116** |
+| Facilities in the hazard top 116 that also rank in the top 116 when bed counts are included | **39 of 116** |
+| Facilities and beds exposed to shaking at intensity VIII or higher in the HayWired scenario | **150 facilities** with **13,673 beds** |
+| Facilities expected to sustain Extensive-or-worse damage in the HayWired scenario under the moderate-code wood-frame assumption | **55 facilities** 
 
 Not knowing how a building was built moves its damage rate about 21-fold, which is more than the 17-fold gap between the 10th and 90th percentile
 facilities across the state. The hazard is well mapped but the buildings do not seem to be.
