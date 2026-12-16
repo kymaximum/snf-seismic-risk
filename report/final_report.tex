@@ -1,0 +1,558 @@
+\documentclass[10pt,twocolumn]{article}
+
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage{mathptmx}
+\usepackage[T1]{fontenc}
+\usepackage{courier}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage{natbib}
+\bibliographystyle{abbrvnat}
+\setlength{\bibsep}{2pt}
+\graphicspath{{../outputs/figures/}}
+% Let figures share pages with text instead of forcing float-only pages.
+\renewcommand{\topfraction}{0.9}\renewcommand{\dbltopfraction}{0.9}
+\renewcommand{\bottomfraction}{0.8}\renewcommand{\textfraction}{0.08}
+\renewcommand{\floatpagefraction}{0.85}\renewcommand{\dblfloatpagefraction}{0.85}
+\setcounter{topnumber}{3}\setcounter{dbltopnumber}{3}\setcounter{totalnumber}{5}
+
+\newcommand{\repourl}{https://github.com/kymaximum/snf-seismic-risk}
+
+\newcommand{\lamext}{\lambda_{\geq\mathrm{Ext}}}
+
+\title{\bfseries Earthquake risk at California nursing homes: combining
+probabilistic hazard curves, Hazus fragility functions, and facility capacity}
+\author{Kyra Jun\\[2pt]
+\small EPS 55 Final Project}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent
+California's skilled nursing facilities care for residents who may need help evacuating, yet public earthquake risk products offer little guidance at the facility level. We combined USGS hazard curves with FEMA Hazus building fragilities to estimate annual rates of Extensive-or-worse structural damage at 1,165 facilities with 114,991 reported beds. The curves describe shaking on reference rock or very stiff soil and omit local soil response. Under a common moderate-code wood-frame assumption, the median facility has a 9.5\% probability of reaching Extensive damage in 50 years. Across nine building assumptions, the median return period ranges from 86 to 1,814 years. Of the 116 facilities ranked highest by shaking hazard, 82 remain in the top group by structural damage rate and 39 remain when the rate is weighted by bed capacity. In the HayWired earthquake scenario, 150 facilities with 13,673 beds reach severe or stronger mapped shaking. Across the full scenario footprint, about 55 facilities are expected to reach Extensive damage under the reference assumption. These estimates can guide building surveys. Estimating disrupted care or resident harm would also require facility occupancy, utility performance and evacuation outcomes.
+
+\end{abstract}
+
+\section{Introduction}
+
+A nursing home can stop functioning while its building is still standing.
+Surveys after the 2010 Chile, 2011 Christchurch, and 2016 Kumamoto earthquakes
+found that healthcare facilities lost service mainly through ceilings, piping,
+equipment, utilities, and staffing, and less often through structural failure
+\citep{miranda2012,jacques2014,achour2020}. Moving residents carries its own
+cost: a systematic review of ten studies found elevated mortality for up to six
+months after nursing-home evacuations \citep{willoughby2017}, and the
+evacuation of facilities near Fukushima was followed by a sharp rise in
+resident deaths \citep{nomura2013}. That evidence is not from California
+earthquakes, so we use it as context and not as a prediction. The local
+record is thinner but direct: after the 1994 Northridge
+earthquake, 23 of 113 surveyed Los Angeles nursing facilities reported
+significant structural damage and five closed \citep{saliba2004}.
+
+The regulatory position of these buildings differs from that of hospitals.
+California's hospital seismic safety framework (SB~1953) rates acute-care
+hospital buildings and publishes a collapse probability for each
+\citep{hcai_ratings}; buildings used only for skilled nursing generally fall
+outside it, although owners retain other structural-safety duties
+\citep{hcai_faq}. The public risk products do not fill the gap. FEMA's
+National Risk Index and the Hazus annualized-loss study report at county and
+census-tract scale \citep{nri2023,jaiswal2023}, and the Global Earthquake
+Model's risk model covers residential, commercial, and industrial stock but
+not healthcare \citep{silva2020,gem2026}. The public tools we reviewed leave
+this population unresolved at the facility level.
+
+\paragraph{From a screening score to a risk calculation.}
+Our midterm design ranked facilities with a weighted index: a mapped shaking
+value, ground-failure zone membership, an estimated $V_{S30}$, and a
+social-vulnerability percentile, each scaled to 0--1 and summed with weights we
+selected. Three properties made it unfit as the scientific core of the
+project. The weights were ours, so the ranking reported our preferences as
+much as the hazard. The output was unitless and mixed hazard with
+vulnerability, so it could be neither checked against a physical quantity nor
+compared with any other study. And it consumed one point of each hazard
+curve, a single exceedance probability, discarding how often weaker and
+stronger shaking occur.
+
+The final analysis links two quantities with distinct meanings \citep{baker2021}. The USGS hazard curve gives the annual frequency of exceeding each shaking level. The Hazus fragility curve gives the conditional probability of reaching a specified damage state at that shaking level for an assumed building. Multiplying each shaking interval's occurrence rate by its damage probability and summing across intervals gives an annual damage rate \citep{cornell1968,cornell2002}. Frequent moderate shaking and rare strong shaking can both contribute. The rate has physical units, admits numerical checks, and can be converted to a probability over a stated time horizon. Building choice and site conditions still govern how well that rate describes a particular facility.
+
+The midterm retained an estimated local site condition. The statewide calculation instead holds that condition fixed, so facilities on different soils can receive the same modeled rate. Section~\ref{sec:site} explains this tradeoff.
+
+We ask three questions. How much long-term shaking hazard do California's
+skilled nursing facilities face, and how does it vary among them? When hazard
+is converted to a structural damage rate and then weighted by facility
+capacity, does the list of facilities that merit a closer look change? And how
+much of the answer depends on the one input public data cannot supply, which
+is how each building was constructed? Section~2 describes the data,
+\S3 the method and its modeling choices, \S4 the results including a
+deterministic Hayward Fault scenario, and \S5 what the estimates can and
+cannot support.
+
+\section{Data}
+
+Every input is public (Table~\ref{tab:data}). The hazard and fragility models are published inputs. No parameters are trained on facility outcomes, so a training/test split does not apply. Section~\ref{sec:verify} checks numerical accuracy.
+
+\begin{table*}[t]
+\centering
+\footnotesize
+\caption{Datasets, their roles, and summary statistics. All inputs are
+publicly downloadable.}
+\label{tab:data}
+\begin{tabular}{@{}l@{\hspace{8pt}}l@{\hspace{8pt}}l@{\hspace{8pt}}l@{}}
+\toprule
+\textbf{Dataset} & \textbf{Source} & \textbf{Role} & \textbf{Used}\\
+\midrule
+Nursing Home Provider Information & CMS, 1 Oct 2026 release & facilities, certified beds & 1,165 facilities; 114,991 beds\\
+Batch address geocoder & U.S. Census Bureau & facility coordinates & 1,127 matched; 38 on CMS coordinates\\
+NSHM 2023.R2 mean hazard curves & USGS data release & hazard, PGA, site class BC & 0.05$^\circ$ grid; 20 levels per curve\\
+Hazus 6.1 equivalent-PGA fragility & FEMA technical manual & vulnerability & 3 building types $\times$ 3 design levels\\
+HayWired $M$7.05 ShakeMap, version 33 & USGS scenario catalog & deterministic scenario & 373 facilities in footprint\\
+Social Vulnerability Index 2022 & CDC/ATSDR & community context (appendix) & tract percentile at 1,127 facilities\\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\paragraph{Facilities.} The population is every California record in the CMS
+Nursing Home Provider Information file \citep{cms_provider}: 1,165 facilities
+with 114,991 certified beds, of which 1,077 are freestanding and 88 are
+hospital-based distinct-part units (Fig.~\ref{fig:inventory}). Units that are
+licensed by the state but not federally certified are absent. Three caveats
+follow the bed count through the paper. Certified beds measure capacity, not
+the number of residents present; one record can span more than one building;
+and four newly certified facilities have no bed count in this release, so
+they enter as facilities with zero beds.
+
+\paragraph{Locations.} CMS longitudes are rounded to 0.01$^\circ$, roughly a
+kilometre, which is coarse against a hazard grid of 0.05$^\circ$ and a
+ShakeMap grid of about 0.017$^\circ$. We geocoded every address with the
+Census batch geocoder \citep{census_geocoder}. It matched 1,127 addresses
+(994 exactly); for the 38 unmatched or tied addresses we kept the CMS
+coordinate. The geocoded and CMS positions differ by a median of 0.23\,km,
+and by more than 5\,km at three facilities. The choice matters at the margin:
+with CMS coordinates alone, one more facility falls inside the scenario
+footprint and the top-decile overlap in \S4.3 shifts by two facilities.
+
+\paragraph{Hazard.} Shaking hazard comes from the revised 2023 National
+Seismic Hazard Model, release CONUS~2023.R2
+\citep{petersen2024,powers2026,altekruse2026}. We use the mean hazard curve
+for peak ground acceleration (PGA) at the NEHRP B/C boundary
+($V_{S30}=760$\,m/s), published on a 0.05$^\circ$ grid at 20 PGA levels, and
+interpolate bilinearly in log rate between grid nodes to each facility.
+
+\paragraph{Scenario and context.} The deterministic analysis uses the
+published USGS ShakeMap for the HayWired $M$7.05 Hayward Fault scenario, with
+its uncertainty grid (\S\ref{sec:scenario}). The CDC/ATSDR Social
+Vulnerability Index \citep{svi2022} is kept as a separate overlay and is
+never multiplied into a damage rate (Appendix~\ref{app:svi}).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.80\linewidth]{fig_inventory.png}
+\caption{The study population: 1,165 CMS-certified skilled nursing
+facilities. Marker area scales with certified beds. Filled markers are
+freestanding facilities; open markers are hospital-based distinct-part
+units.}
+\label{fig:inventory}
+\end{figure}
+
+\section{Methods}
+
+\subsection{Damage rate from the full hazard curve}
+\label{sec:convolution}
+
+Let $\lambda(x)$ be the annual rate at which PGA exceeds $x$ at a site, and
+let $P(DS\geq d\mid x)$ be the probability that a building of a given type
+reaches damage state $d$ or worse at PGA $x$. The annual rate of reaching
+that state is
+\begin{equation}
+\lambda_{DS\geq d} \;=\; \int_0^\infty P(DS\geq d \mid x)\,\bigl|\mathrm{d}\lambda(x)\bigr| ,
+\label{eq:conv}
+\end{equation}
+which we evaluate as a sum over non-overlapping PGA bins,
+\begin{equation}
+\lambda_{DS\geq d} \;\approx\; \sum_{k} P(DS\geq d \mid \bar{x}_k)\,\bigl[\lambda(x_k)-\lambda(x_{k+1})\bigr],
+\label{eq:sum}
+\end{equation}
+where $\bar{x}_k=\sqrt{x_k x_{k+1}}$ is the geometric midpoint of bin $k$.
+Each term is how often shaking falls in a bin times the chance that shaking
+in that bin produces the damage state (Fig.~\ref{fig:worked}). Under the
+Poisson assumption of the hazard model, a rate converts to a probability over
+$T$ years as $1-\exp(-\lambda T)$ \citep{cornell1968}; 10\% and 2\% in 50
+years correspond to rates of $2.1\times10^{-3}$ and $4.0\times10^{-4}$ per
+year, or mean return periods of about 475 and 2,475 years. These are
+long-term rates of exceeding a shaking level at a site, not a schedule for
+earthquakes.
+
+Fragility follows the Hazus equivalent-PGA formulation
+\citep{hazus2024}: a lognormal curve
+\begin{equation}
+P(DS\geq d \mid x) \;=\; \Phi\!\left[\frac{\ln(x/\theta_d)}{\beta}\right],
+\label{eq:frag}
+\end{equation}
+with median $\theta_d$ tabulated by model building type and seismic design
+level and a dispersion $\beta=0.64$. We report the Extensive structural
+damage state and above, written $\lamext$. Extensive is the state at which a
+building has sustained serious structural damage and its continued occupancy
+is in doubt, which is the structural condition most relevant to whether a
+facility must move its residents.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{fig_worked_example.png}
+\caption{The calculation at one facility whose hazard sits at the population
+median (Claremont; PGA at 2\% in 50 years 0.80\,g). Light bars: annual rate
+of PGA falling in each bin, from the NSHM 2023.R2 curve. Orange curve (right
+axis): Hazus probability of Extensive-or-worse structural damage for the
+reference building. Dark bars: their product. The dark bars sum to
+$\lamext=2.34\times10^{-3}$ per year (1 in 427 years; 11.0\% in 50 years).
+The plot uses a coarser grid for legibility. Reported rates use 400 PGA levels.}
+\label{fig:worked}
+\end{figure}
+
+\subsection{What the reference site condition leaves out}
+\label{sec:site}
+
+The hazard curves are evaluated at $V_{S30}=760$\,m/s, the boundary between
+soft rock and very stiff soil, at every facility. They are not surface
+motions for the ground each building actually stands on. Here $V_{S30}$ denotes average shear-wave velocity in the upper 30 m. The midterm included a proxy for this local condition. Two otherwise similar facilities, one on rock and one on softer sediment, can experience different surface shaking even when their reference curves coincide. Softer deposits can amplify motion, and the response depends on shaking strength \citep{seyhan2014}. Without site-specific curves we cannot determine the direction or size of the PGA correction at every facility, or how the statewide ranking would change.
+
+Hazus equivalent-PGA thresholds also assume a western-US magnitude-7 spectrum on site class D \citep{hazus2024}. That calibration supplies no facility-specific soil correction. A future comparison could match facilities to the site-condition curves in the USGS release and repeat the ranking over plausible site classes \citep{altekruse2026}. The HayWired analysis uses surface motions with the published ShakeMap site treatment.
+
+\subsection{Modeling choices}
+\label{sec:choices}
+
+\paragraph{Reference building.} The inventory identifies facilities and beds but provides no verified building type or design level. W2 is the Hazus wood-frame class for larger buildings (over 5,000 square feet), a plausible comparison case for an institutional facility \citep{hazus2024}. Bed count alone establishes neither floor area nor construction. Moderate-code (MC) lies between the high-code and pre-code assumptions tested. Applying W2-MC everywhere holds structural vulnerability constant so differences in rate can be attributed to the hazard curves. We then repeat the calculation for all nine combinations of three structural systems (W2, low-rise concrete shear wall, and low-rise reinforced masonry) and three design levels, and examine a smaller dispersion of $\beta=0.40$. These cases show how the results depend on unobserved construction.
+
+\paragraph{Resolution of the PGA integral.} We interpolate the 20 published PGA ordinates linearly in log PGA and log exceedance rate over their published range (0.00233--5.17\,g). The production grid has 400 logarithmically spaced \emph{levels}, forming 399 intervals. Within each interval we evaluate fragility at the geometric midpoint. With 20, 60 and 120 log-spaced levels, the statewide median W2-MC rate is respectively 3.58\%, 0.24\% and 0.055\% above the 400-level result. Refining from 400 to 1,000 changes that median by just 0.006\%. Evaluating fragility at the lower edge of the native intervals instead gives a median about 32\% lower. Thus 400 levels resolve the numerical integral at the precision reported. Interpolation adds no new hazard observations.
+
+\subsection{Rankings and bed-weighting}
+\label{sec:beds}
+
+We rank facilities three ways: by hazard alone, using PGA at 2\% in 50 years,
+which is what a map-based screen would do and serves as the baseline; by
+$\lamext$; and by $\text{beds}\times\lamext$. Agreement is summarized by the
+Spearman rank correlation over all 1,165 facilities and by the overlap of the
+top decile (116 facilities), with ties broken by CMS certification number.
+
+For facility $i$ with $B_i$ certified beds, $B_i\lamext$ counts its capacity once for each modeled occurrence of Extensive-or-worse damage, averaged per year. For example, 100 beds at a rate of 0.002 per year contribute 0.2 beds per year to the capacity-weighted total. No duration or resident census enters this calculation. Translating it into interrupted bed-days would require occupancy, which services fail and how long restoration takes. Estimating displacement or mortality would further require evacuation decisions, receiving capacity and resident health data.
+
+\subsection{Deterministic scenario}
+\label{sec:scenario}
+
+The probabilistic analysis says how often; it cannot say how many facilities
+would be affected at once. For that we use the published USGS ShakeMap
+\citep{worden2020} for the HayWired scenario, an $M$7.05 Hayward Fault
+mainshock whose ground motions come from three-dimensional simulations
+\citep{detweiler2017}. The 373 facilities (36,358 beds) inside
+the map extent form the scenario domain. Each ShakeMap field is interpolated
+bilinearly from the grid to each facility. Two calculations are then made,
+and they treat shaking differently.
+
+\emph{Exposure by intensity threshold.} The ShakeMap grid supplies a median
+Modified Mercalli Intensity (MMI) field. We interpolate this field at each facility and count the facilities and certified beds at or above MMI~VII
+(very strong shaking), VIII (severe), and IX (violent). The counts are a
+simple threshold on the median map value. No shaking variability enters
+them, so a facility just below a threshold is not counted.
+
+\emph{Conditional damage with lognormal variability.} Damage is computed
+from PGA, not from MMI. A scenario's shaking at a site is uncertain even
+given the rupture, so we treat PGA at facility $i$ as lognormal, with the
+ShakeMap value $m_i$ as its median and a logarithmic standard deviation
+$\sigma_i=\sqrt{\sigma_{\mathrm{inter}}^2+\sigma_{\mathrm{intra}}^2}$ read
+from the product's uncertainty grid (median 0.50 across the facilities). The
+probability of Extensive-or-worse damage is the fragility averaged over that
+distribution,
+\begin{equation}
+P_i \;=\; \int \Phi\!\left[\frac{\ln(x/\theta_d)}{\beta}\right]
+f(x \mid m_i,\sigma_i)\,\mathrm{d}x
+\;=\; \Phi\!\left[\frac{\ln(m_i/\theta_d)}{\sqrt{\beta^2+\sigma_i^2}}\right],
+\label{eq:scen}
+\end{equation}
+and the expected number of facilities reaching that state is $\sum_i P_i$.
+The sum of marginal probabilities needs no independence assumption. The
+\emph{spread} around it does: it depends on how strongly shaking is
+correlated between nearby sites, which we do not model. Every scenario
+number is conditional on the earthquake occurring. No rate or return period
+is attached, and no scenario result is converted to an annual probability.
+
+\subsection{Numerical checks}
+\label{sec:verify}
+
+Two checks are built into the code. When the hazard curve is a power law,
+$\lambda(x)=k_0x^{-k}$, Eq.~\ref{eq:conv} has the closed form
+$k_0\theta_d^{-k}\exp(k^2\beta^2/2)$ \citep{cornell2002}; the 400-level sum
+reproduces it to within 0.5\% in the repository's unit test. And the
+convergence study in \S\ref{sec:choices} bounds the discretization error on
+the real curves. These establish that the integral is computed correctly.
+They do not test the hazard model or the fragility curves, and we did not
+compare against an independent implementation or against observed damage.
+
+\section{Results}
+
+\subsection{Hazard at the facilities}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.92\linewidth]{fig_hazard_curves.png}
+\caption{Hazard curves at four facilities: those at the 5th percentile,
+median, and 95th percentile of PGA at 2\% in 50 years, and the facility with
+the most certified beds. Points are the 20 published PGA levels. Horizontal
+lines mark the rates corresponding to 10\% and 2\% probability of exceedance
+in 50 years.}
+\label{fig:hazcurves}
+\end{figure}
+
+Hazard is high almost everywhere these facilities are. Across the 1,165
+sites the median PGA is 0.43\,g at 10\% in 50 years and 0.80\,g at 2\% in 50
+years, with a maximum of 1.40\,g, all at the reference site condition.
+Fig.~\ref{fig:hazcurves} shows the range: the 5th-percentile facility, in
+Sacramento, reaches a given PGA roughly an order of magnitude less often
+than the median facility, while the median, 95th-percentile, and
+largest-facility curves lie close together below about 0.2\,g and separate
+only in the strong-shaking tail. Capacity is not concentrated where hazard
+is highest: the highest-hazard 10\%, 25\%, and 50\% of facilities hold 9.2\%,
+23.2\%, and 49.4\% of the beds.
+
+\subsection{Damage rates depend on the assumed building}
+\label{sec:archetype}
+
+\begin{table}[t]
+\centering\small
+\caption{Modeled rate of Extensive-or-worse structural damage under nine
+building assumptions ($\beta=0.64$): the Hazus median PGA $\theta$ for the
+Extensive state, the median facility's return period and 50-year
+probability, and the expected number of facilities statewide reaching the
+state per year ($\sum_i\lambda_i$). HC, MC, PC: high-, moderate-, pre-code.}
+\label{tab:arch}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Building & \shortstack{$\theta$\\(g)} & \shortstack{Return\\period (yr)} & \shortstack{50-yr\\prob.} & \shortstack{Statewide\\per yr}\\
+\midrule
+W2-HC & 1.15 & 1,814 & 2.7\% & 0.66\\
+W2-MC (ref.) & 0.64 & 503 & 9.5\% & 2.27\\
+W2-PC & 0.37 & 178 & 24.5\% & 6.15\\
+C2L-HC & 0.90 & 1,025 & 4.8\% & 1.13\\
+C2L-MC & 0.49 & 296 & 15.5\% & 3.75\\
+C2L-PC & 0.24 & 86 & 43.9\% & 12.38\\
+RM1L-HC & 0.93 & 1,106 & 4.4\% & 1.05\\
+RM1L-MC & 0.50 & 308 & 15.0\% & 3.62\\
+RM1L-PC & 0.24 & 86 & 43.9\% & 12.38\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.58\textwidth]{fig_damage_rate_maps.png}
+\caption{Left: modeled annual rate of Extensive-or-worse structural damage
+at each facility under the reference building (W2-MC, $\beta=0.64$). Right:
+the same rate multiplied by certified beds. The right panel shows capacity
+located in facilities with modeled structural damage, in beds per year; it
+does not show residents harmed or care lost.}
+\label{fig:maps}
+\end{figure*}
+
+For the median facility the modeled rate of Extensive-or-worse damage is 1
+in 503 years under the reference building, 1 in 1,814 years for the same
+wood type at high-code, and 1 in 86 years for pre-code low-rise concrete or
+masonry (Table~\ref{tab:arch}). Over 50 years those are probabilities of
+about 10\%, 3\%, and 44\%. Summed over the state, the expected number of
+facilities reaching the state in a year is 2.27 under the reference and runs
+from 0.66 to 12.38 across the alternatives. The spatial pattern under the
+reference building follows the hazard (Fig.~\ref{fig:maps}, left): the
+highest rates lie along the San Andreas system through the Bay Area and the
+Los Angeles and Inland Empire basins, the lowest in the Central Valley and
+the Sierra foothills.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.66\textwidth]{fig_archetype_sensitivity.png}
+\caption{Sensitivity to the unknown building type. Left: facilities sorted
+by reference rate (dark line), with the envelope across the nine
+alternatives of Table~\ref{tab:arch}. Right: overlap of the top decile with
+the reference ranking when every facility is assigned the same alternative
+building (dark) or the same building with the smaller dispersion
+$\beta=0.40$ (light). The alternatives are scenarios, not confidence
+intervals.}
+\label{fig:sens}
+\end{figure*}
+
+Fig.~\ref{fig:sens} separates two things the unknown building type could
+disturb. The first is the level. Across facilities, the median ratio between the largest and smallest of the nine rates is about 21, which is larger than the factor of
+about 17 between the 10th- and 90th-percentile facilities under one
+assumption. What a building is made of therefore matters more to its modeled
+rate than where in California it stands. The second is the ranking. If every
+facility shared the same alternative building, the top decile would overlap
+the reference top decile by 77--98\%, so a uniform change of assumption
+mostly preserves the order. That stability should not be over-read: real
+facilities do not share one building type, and a mixture of types across
+facilities could reorder them by far more than any uniform alternative
+shows. The envelope is a set of what-if scenarios and carries no
+probability.
+
+\subsection{Counting beds changes the priority list}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.66\textwidth]{fig_rank_change.png}
+\caption{Each point is a facility; both axes are ranks (1 = highest).
+Horizontal axis: rank by hazard alone, PGA at 2\% in 50 years. Left: rank by
+modeled damage rate under the uniform reference building. Right: rank by
+beds times damage rate. Dashed lines bound the top decile (116 facilities);
+dark points are in the top decile on both axes.}
+\label{fig:ranks}
+\end{figure*}
+
+Against the hazard-only baseline, adding fragility changes the ranking
+little and adding capacity changes it substantially (Fig.~\ref{fig:ranks}).
+Ranked by $\lamext$ under the uniform reference building, 82 of the 116
+top-decile facilities remain and the rank correlation with hazard is 0.94:
+with one fragility curve applied everywhere, the damage rate is close to a
+monotone function of the hazard curve, and the departures come from
+differences in curve shape that a single map value cannot see. Ranked by
+$\text{beds}\times\lamext$, only 39 of 116 remain and the correlation falls
+to 0.78. A list built from shaking and a list built from capacity in damaged
+buildings are different lists, and which is appropriate depends on the
+decision. The former highlights high shaking hazard. The latter identifies where a building assessment would clarify the exposure of a large amount of certified capacity (Fig.~\ref{fig:maps},
+right). The comparison holds building type fixed; it shows only that a
+uniform fragility cannot reorder facilities much.
+
+\subsection{One Hayward Fault earthquake}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.60\textwidth]{fig_scenarios.png}
+\caption{The HayWired $M$7.05 scenario ShakeMap applied to the 373
+facilities inside its extent. Left: certified beds at facilities whose
+\emph{median} mapped intensity is at or above MMI~VII (light) and VIII
+(dark); these are threshold counts with no shaking variability. Right:
+expected number of facilities reaching Extensive-or-worse structural damage,
+computed from PGA with lognormal variability (Eq.~\ref{eq:scen}, $\sigma$
+from the product's uncertainty grid) and summed over facilities, for three
+assumed buildings.}
+\label{fig:scenario}
+\end{figure*}
+
+\begin{table}[t]
+\centering\small
+\caption{HayWired scenario results for the 373 facilities (36,358 beds) in
+the footprint. Exposure counts threshold the median mapped MMI. $E[N]$ is
+the expected number of facilities reaching Extensive-or-worse damage from
+Eq.~\ref{eq:scen}.}
+\label{tab:scen}
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Exposure & Facilities & Beds\\
+\midrule
+MMI $\geq$ VII & 210 & 20,175\\
+MMI $\geq$ VIII & 150 & 13,673\\
+MMI $\geq$ IX & 55 & 4,804\\
+\midrule
+Conditional damage & $E[N]$ & \\
+\midrule
+W2 high-code & 21.5 & \\
+W2 moderate-code (ref.) & 55.0 & \\
+C2L pre-code & 152.6 & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+In the HayWired scenario 210 facilities with 20,175 beds have a median
+mapped intensity of MMI~VII or greater, 150 facilities with 13,673 beds
+reach or exceed MMI~VIII, and 55 facilities with 4,804 beds reach or exceed MMI~IX
+(Fig.~\ref{fig:scenario}, left; Table~\ref{tab:scen}). Two in five
+facilities in the footprint would therefore experience severe shaking in the
+same event, which is the fact a long-term rate cannot convey.
+
+The two panels use all 373 facilities. For the exposure panel, we compare each site's interpolated median MMI directly with each threshold and add the beds at qualifying sites. For the damage panel, we average the fragility over lognormal PGA at each facility using the ShakeMap uncertainty there, then sum those probabilities. Sites below MMI~VIII still contribute. The W2-MC probabilities sum to 54.99 facilities, and weighting each by its bed count gives 4,887 beds in structures expected to reach Extensive damage. High-code wood and pre-code concrete give expected counts of 21.5 and 152.6, respectively.
+
+Evaluating the fragility at the median PGA alone gives 46. The
+count rises when variability is included, as expected where most facilities
+have a median PGA below the fragility median: there, spreading the shaking
+adds more probability above the threshold than it removes. The choice of
+building moves the expected count by a factor of about 7, so here too the
+unknown construction dominates. These are expected values. The number
+damaged in an actual event would scatter around them, and by more than
+independent sites would suggest, because shaking at nearby facilities is
+correlated; a planner should not treat 55 as an upper bound.
+
+\section{Discussion}
+
+\paragraph{Implications for preparedness.} The 82-of-116 overlap suggests that a shaking map can identify many facilities with high modeled structural damage rates when all buildings share one fragility. Weighting by beds reduces the overlap to 39 because a large facility can hold substantial capacity at a more moderate damage rate. Both rankings can guide the collection of building records. Neither supplies the number of beds that a receiving facility should prepare.
+
+\paragraph{From damaged buildings to resident outcomes.} An unoccupied bed contributes as much to the structural exposure measure as an occupied one. A facility can also lose water, power, equipment or staff while its structure remains usable \citep{miranda2012,jacques2014,achour2020}. Conversely, a damaged building can be only one part of a campus. Estimating interrupted care would require occupancy and service records, the duration of outages and the availability of alternative care. Evidence of elevated mortality following some nursing-home evacuations motivates tracking who moves, where they go and their subsequent health \citep{willoughby2017,nomura2013}. It gives no mortality multiplier for the beds counted here.
+
+\paragraph{Limitations.} Six constrain the claims. First, the building
+types are generic Hazus classes; the inventory lacks the structural
+system, year built, height and retrofit status at the building level, and that
+is the binding limitation. Second, hazard is at the reference site condition
+and omits local amplification (\S\ref{sec:site}); local surface rates can differ and the ranking among facilities with similar
+reference hazard is not resolved. The fragility curves assume soil-shaped
+spectra, which compounds the mismatch. Third, only structural damage from
+ground shaking is modeled; liquefaction, landsliding, surface fault rupture,
+tsunami, fire, and aftershocks are not. Fourth, the numerical checks
+establish that the integral is computed correctly and say nothing about
+whether the inputs describe real nursing homes; the results were not
+reproduced with an independent engine or compared with observed earthquake
+damage to this building stock. Fifth, the scenario is one published map for
+one fault, gives expected counts without a range around the expected count, and reads ShakeMap
+values as medians. Sixth, 38 facilities rest on rounded CMS coordinates, and
+results at the margin of a threshold move by a facility or two with the
+choice of coordinates.
+
+\paragraph{Next steps.} Three extensions follow directly. The site-specific
+hazard curves described in \S\ref{sec:site} would restore local
+amplification and show how far the ranking moves. Building records for even
+a sample of facilities would replace the widest uncertainty in the paper
+with a measured distribution. And simulating spatially correlated shaking
+fields in an independent risk engine would give the distribution of damaged
+facilities in one event and a second implementation to check this one
+against. Beyond those, a consequence model would carry structural damage
+through to interrupted care.
+
+\section{Conclusion}
+
+Using the frequency of shaking and the vulnerability of an assumed building gives the midterm ranking a measurable endpoint: an annual rate of Extensive-or-worse structural damage. Under a common moderate-code wood-frame assumption, the median California facility has a 9.5\% probability of reaching that state in 50 years. Weighting by certified capacity changes which facilities warrant attention: only 39 of the 116 highest-hazard facilities remain in the top group. Across the nine building assumptions, the typical facility's rate spans a factor of 21. Recording structural system, construction year and retrofit history would therefore directly improve facility comparisons. Local site-condition curves would address a separate uncertainty in the shaking estimates. To determine whether residents could continue receiving care, a future study would need to follow both the building and the services on which its residents depend.
+
+\section*{Code and data availability}
+
+All code is available at \url{https://github.com/kymaximum/snf-seismic-risk}. Every input is public. The
+repository contains the processing scripts, the modeling choices in a single
+configuration file, a unit test of the damage-rate integral, the derived
+facility and hazard tables, and the scripts that regenerate every figure and
+table in this paper.
+
+\bibliography{refs}
+
+\appendix
+\section{Community context}
+\label{app:svi}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.9\linewidth]{fig_svi_context.png}
+\caption{Tract Social Vulnerability Index percentile (national ranking,
+2022) against PGA at 2\% in 50 years, for the 1,127 facilities whose address
+was matched to a census tract.}
+\label{fig:svi}
+\end{figure}
+
+The index describes the census tract around a facility, not its residents
+or its building, so we report it beside the hazard and do not fold it into
+any rate. Two things stand out. These facilities sit in vulnerable
+communities: the median facility's tract is at the 80th percentile
+nationally, and 58\% of facilities are in the most vulnerable quarter of
+U.S. tracts. And vulnerability is only weakly related to hazard
+(Fig.~\ref{fig:svi}): the Spearman rank correlation is $-0.12$, with a
+bootstrap 95\% interval of $-0.18$ to $-0.06$. Facilities in more vulnerable
+tracts therefore face slightly lower shaking hazard on average, but the
+association is far too weak for either variable to stand in for the other,
+which is one more reason a composite index that adds them is hard to
+interpret. The 38 facilities without a geocoded address are excluded.
+
+\end{document}
